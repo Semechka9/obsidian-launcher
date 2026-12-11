@@ -1,0 +1,37 @@
+.custom-select { display: inline-flex; min-width: 0; max-width: 100%; }
+.custom-select-trigger {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-width: 0; min-height: 36px; padding: 8px 11px; text-align: left;
+  font: inherit; font-size: 13px; color: var(--ink, #f2eff7);
+  background: #13121af2; border: 1px solid #ffffff1a; border-radius: 12px;
+  transition: border-color .15s, background .15s; -webkit-app-region: no-drag;
+}
+.custom-select-trigger:hover:not(:disabled) { background: #211d2af2; border-color: #a78bfa66; }
+.custom-select-trigger[aria-expanded="true"] { border-color: #b399ff99; }
+.custom-select-trigger:disabled { cursor: default; }
+.custom-select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.custom-select-chevron { color: var(--muted, #a39eaf); transition: transform .15s; }
+.custom-select-chevron.is-open { transform: rotate(180deg); }
+.custom-select-menu {
+  position: fixed; z-index: 1000; overflow-y: auto; overscroll-behavior: contain;
+  padding: 5px; color: #f2eff7; font-size: 13px; line-height: 1.5;
+  background: #13121af2; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border: 1px solid #ffffff1a; border-radius: 12px; box-shadow: 0 20px 50px #0009;
+  -webkit-app-region: no-drag;
+}
+.custom-select-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 34px; padding: 7px 10px; border-radius: 7px; cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.custom-select-option > span { min-width: 0; overflow-wrap: anywhere; }
+.custom-select-option:hover:not([aria-disabled="true"]), .custom-select-option.is-active:not([aria-disabled="true"]) { background: #ffffff0d; }
+.custom-select-option.is-selected { color: #cfb6ff; background: #a078ff1c; }
+.custom-select-option.is-selected.is-active, .custom-select-option.is-selected:hover { background: #a078ff30; }
+.custom-select-option[aria-disabled="true"] { cursor: default; opacity: .45; }
+.custom-select-option > svg { color: #b399ff; }
+.runtime-picker .custom-select { width: 100%; }
+.custom-select-trigger.settings-control { display: inline-flex; border-radius: 12px; background: #13121af2; border-color: #ffffff1a; }
+@media (prefers-reduced-motion: reduce) {
+  .custom-select-trigger, .custom-select-chevron, .custom-select-option { transition: none; }
+}

@@ -1,0 +1,193 @@
+{
+  "packs": [
+    {
+      "id": "amethyst-horizons",
+      "name": "Amethyst Horizons",
+      "version": "1.4.0",
+      "mcVersion": "1.21.1",
+      "loader": "fabric",
+      "loaderVersion": "0.16.14",
+      "description": "Исследуйте аметистовые пещеры с плавным рендерингом Sodium и поддержкой шейдеров Iris.",
+      "tags": [
+        "Исследование",
+        "Шейдеры",
+        "Оптимизация"
+      ],
+      "mods": [
+        "Fabric API",
+        "Sodium",
+        "Iris",
+        "CustomSkinLoader"
+      ],
+      "releasedBefore": "2025-06-01T00:00:00Z",
+      "packVersion": "1.4.0",
+      "bannerUrl": "./art/amethyst-horizons.png",
+      "archiveUrl": "./archives/amethyst-horizons.zip",
+      "sha1": "c2ce980fc0c7330a5833d29560d67f3d3ee89117",
+      "files": [
+        {
+          "path": "resourcepacks/amethyst-horizons-textures.zip",
+          "url": "./files/amethyst-horizons/amethyst-horizons-textures.zip",
+          "sha1": "92d4ea83d05cba621e3b7e83ee3114581b05163d",
+          "size": 1221
+        },
+        {
+          "path": "config/iris.properties",
+          "url": "./files/amethyst-horizons/iris.properties",
+          "sha1": "9a7f70df6ae1e39734b88f1663e69a9a67ecd4f2",
+          "size": 19
+        }
+      ],
+      "modrinth": [
+        {
+          "project": "fabric-api"
+        },
+        {
+          "project": "sodium"
+        },
+        {
+          "project": "iris"
+        },
+        {
+          "project": "customskinloader"
+        }
+      ]
+    },
+    {
+      "id": "create-workshop",
+      "name": "Create Workshop",
+      "version": "2.1.0",
+      "mcVersion": "1.20.1",
+      "loader": "forge",
+      "loaderVersion": "47.3.0",
+      "description": "Постройте первую мастерскую и превратите её в фабрику. Механизмы Create и рецепты JEI помогут наладить производство.",
+      "tags": [
+        "Механизмы",
+        "Автоматизация"
+      ],
+      "mods": [
+        "Create",
+        "Just Enough Items",
+        "CustomSkinLoader"
+      ],
+      "releasedBefore": "2024-12-15T00:00:00Z",
+      "packVersion": "2.1.0",
+      "bannerUrl": "./art/create-workshop.png",
+      "archiveUrl": "./archives/create-workshop.zip",
+      "sha1": "19c77f7187f32a213abf7cd263159decd637ce9d",
+      "files": [
+        {
+          "path": "resourcepacks/create-workshop-textures.zip",
+          "url": "./files/create-workshop/create-workshop-textures.zip",
+          "sha1": "5c8e2d8544371bb2d7739b89b6f25166b5cb2f6d",
+          "size": 1215
+        }
+      ],
+      "modrinth": [
+        {
+          "project": "create"
+        },
+        {
+          "project": "jei"
+        },
+        {
+          "project": "customskinloader"
+        }
+      ]
+    },
+    {
+      "id": "vanilla-plus",
+      "name": "Vanilla Plus",
+      "version": "1.2.0",
+      "mcVersion": "1.21.1",
+      "loader": "fabric",
+      "loaderVersion": "0.16.14",
+      "description": "Знакомое выживание с плавным рендерингом Sodium и оптимизациями игровой логики Lithium. Для тихих баз и долгих путешествий.",
+      "tags": [
+        "Ванильная",
+        "Оптимизация"
+      ],
+      "mods": [
+        "Sodium",
+        "Lithium",
+        "CustomSkinLoader"
+      ],
+      "releasedBefore": "2025-06-01T00:00:00Z",
+      "packVersion": "1.2.0",
+      "bannerUrl": "./art/vanilla-plus.png",
+      "archiveUrl": "./archives/vanilla-plus.zip",
+      "sha1": "bbb56e3502874de2b270cff4cde0188294e00af9",
+      "files": [
+        {
+          "path": "resourcepacks/vanilla-plus-textures.zip",
+          "url": "./files/vanilla-plus/vanilla-plus-textures.zip",
+          "sha1": "9d435c4010fbd46c062a44310dc0d03c539f9574",
+          "size": 1208
+        },
+        {
+          "path": "config/lithium.properties",
+          "url": "./files/vanilla-plus/lithium.properties",
+          "sha1": "e64198ceb45b6e56875540b49aa7cad468255cc0",
+          "size": 42
+        }
+      ],
+      "modrinth": [
+        {
+          "project": "sodium"
+        },
+        {
+          "project": "lithium"
+        },
+        {
+          "project": "customskinloader"
+        }
+      ]
+    },
+    {
+      "id": "midnight-survival",
+      "name": "Midnight Survival",
+      "version": "1.1.0",
+      "mcVersion": "1.20.1",
+      "loader": "fabric",
+      "loaderVersion": "0.16.14",
+      "description": "Спускайтесь в глубокие пещеры под звуки собственных шагов. Отражения звука и детальные шаги меняют атмосферу ночного выживания.",
+      "tags": [
+        "Выживание",
+        "Атмосфера"
+      ],
+      "mods": [
+        "Sound Physics Remastered",
+        "Presence Footsteps",
+        "Fabric API",
+        "CustomSkinLoader"
+      ],
+      "releasedBefore": "2024-12-15T00:00:00Z",
+      "packVersion": "1.1.0",
+      "bannerUrl": "./art/midnight-survival.png",
+      "archiveUrl": "./archives/midnight-survival.zip",
+      "sha1": "c8c820a7aa02c76030af9da5825e52acd67cc781",
+      "files": [
+        {
+          "path": "resourcepacks/midnight-survival-textures.zip",
+          "url": "./files/midnight-survival/midnight-survival-textures.zip",
+          "sha1": "b07310d1eff95651336316b054886acbfe350c47",
+          "size": 1223
+        }
+      ],
+      "modrinth": [
+        {
+          "project": "sound-physics-remastered"
+        },
+        {
+          "project": "presence-footsteps"
+        },
+        {
+          "project": "fabric-api"
+        },
+        {
+          "project": "customskinloader"
+        }
+      ]
+    }
+  ]
+}

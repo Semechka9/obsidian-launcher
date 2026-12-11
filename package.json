@@ -1,0 +1,98 @@
+{
+  "name": "obsidian-launcher",
+  "productName": "Obsidian Launcher",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Настольный лаунчер Minecraft с каталогом авторских сборок",
+  "author": "Obsidian Launcher",
+  "main": "electron/main.cjs",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build:community": "tsc -p tsconfig.community.json && node scripts/build-community-config.mjs",
+    "predev": "npm run build:community",
+    "pretest": "npm run build:community",
+    "dev": "node scripts/dev.cjs",
+    "dev:web": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build && npm run build:community",
+    "start": "electron .",
+    "test": "node --test",
+    "package": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "adm-zip": "^0.6.1",
+    "framer-motion": "^12.23.12",
+    "lucide-react": "^0.546.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^42.11.18",
+    "electron-builder": "^26.0.12",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.0.2",
+    "vite": "^8.3.8"
+  },
+  "build": {
+    "appId": "dev.obsidian.minecraft.launcher",
+    "productName": "Obsidian Launcher",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "catalog/**/*",
+      "package.json",
+      "!**/*.test.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "public/art",
+        "to": "art",
+        "filter": ["obsidian.ico", "obsidian.png"]
+      }
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "public/art/obsidian.ico"
+    },
+    "nsis": {
+      "artifactName": "Obsidian-Launcher-Setup.${ext}",
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "packElevateHelper": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Obsidian Launcher",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false,
+      "installerIcon": "public/art/obsidian.ico",
+      "uninstallerIcon": "public/art/obsidian.ico",
+      "installerHeaderIcon": "public/art/obsidian.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "public/art/obsidian.icns",
+      "category": "public.app-category.games"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game",
+      "icon": "public/art/obsidian.png"
+    }
+  }
+}

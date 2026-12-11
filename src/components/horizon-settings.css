@@ -1,0 +1,80 @@
+.horizon-settings-scrim { position: fixed; inset: 0; z-index: 12; display: flex; background: #111016; color: var(--ink, #f2eff7); -webkit-app-region: no-drag; }
+.horizon-settings-dialog { width: 100%; height: 100%; min-width: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at 85% -20%, #54336c30, transparent 55%), #111016; }
+.horizon-settings-header { display: flex; align-items: center; gap: 14px; padding: 25px 34px 21px; flex-shrink: 0; }
+.horizon-settings-emblem { display: grid; place-items: center; width: 51px; height: 51px; border: 1px solid #8e62c640; border-radius: 15px; color: #c5a3fa; background: #a078ff12; }
+.horizon-settings-header p { margin-bottom: 4px; color: #a19aa9; font-size: 11px; }
+.horizon-settings-header h1 { font-size: 27px; line-height: 1.25; font-weight: 680; letter-spacing: -.8px; }
+.horizon-settings-header > .icon-button { margin-left: auto; width: 36px; height: 36px; }
+.horizon-settings-nav { display: flex; gap: 24px; padding: 0 34px 15px; border-bottom: 1px solid #302c38; flex-shrink: 0; overflow-x: auto; }
+.horizon-settings-nav button { display: inline-flex; align-items: center; gap: 8px; color: #b4a7c4; font-size: 12px; white-space: nowrap; }
+.horizon-settings-nav button:hover { color: #dfc9ff; }
+.horizon-settings-form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.horizon-settings-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 34px 34px; }
+.horizon-settings-fields { min-width: 0; border: 0; padding: 0; margin: 0; }
+.horizon-settings-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.horizon-settings-section { max-width: 1220px; margin: 0 auto 22px; padding: 23px; border: 1px solid #37303f; border-radius: 14px; background: linear-gradient(130deg, #211b29, #19161e); scroll-margin-top: 20px; }
+.horizon-settings-section h2 { display: flex; align-items: center; gap: 11px; margin-bottom: 18px; font-size: 17px; font-weight: 640; letter-spacing: -.3px; }
+.horizon-settings-section h2 > svg { color: #bb98ed; }
+.horizon-settings-section-description, .horizon-settings-explanation { color: #b8aec3; font-size: 12px; line-height: 1.65; }
+.horizon-settings-explanation { margin-bottom: 17px; }
+.horizon-settings-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.horizon-settings-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.horizon-settings-field > label { font-size: 12px; line-height: 1.45; font-weight: 570; }
+.horizon-settings-field input[type="number"], .horizon-settings-field select { min-width: 0; width: 100%; min-height: 38px; padding: 8px 11px; border: 1px solid #403547; border-radius: 8px; background: #100e15; color: #eee7f6; color-scheme: dark; outline: none; font-size: 12px; }
+.horizon-settings-field input[type="range"] { min-width: 0; width: 100%; margin: 8px 0; accent-color: #b399ff; cursor: pointer; }
+.horizon-settings-field input:focus-visible, .horizon-settings-field select:focus-visible, .horizon-settings-toggle input:focus-visible { outline: 2px solid #b399ff; outline-offset: 3px; }
+.horizon-settings-field small, .horizon-settings-toggle small { color: #a497b2; font-size: 10px; line-height: 1.65; }
+.horizon-settings-field .horizon-settings-restart { color: #c6b0e4; }
+.horizon-settings-field.has-error input { border-color: #ce7a94; }
+.horizon-settings-field .horizon-settings-field-error { color: #efa7bf; }
+.horizon-settings-range-row { display: flex; align-items: center; gap: 15px; min-height: 38px; }
+.horizon-settings-range-row output { flex-shrink: 0; color: #d4b8ff; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.horizon-settings-range-row output span { color: #aa94be; font-size: 10px; font-weight: 400; }
+.horizon-settings-scale { display: flex; justify-content: space-between; color: #9a8aa9; font-size: 10px; }
+.horizon-settings-lod { margin-top: 22px; padding-top: 18px; border-top: 1px solid #3b3045; }
+.horizon-settings-lod > .horizon-settings-toggle { padding: 0 0 13px; border: 0; background: none; }
+.horizon-settings-toggle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 17px; margin-top: 20px; }
+.horizon-settings-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 0; padding: 12px; border: 1px solid #3b3143; border-radius: 9px; background: #110e171f; cursor: pointer; }
+.horizon-settings-toggle > span { display: flex; flex-direction: column; gap: 3px; }
+.horizon-settings-toggle strong { font-size: 12px; font-weight: 550; line-height: 1.4; }
+.horizon-settings-toggle input { flex-shrink: 0; width: 18px; height: 18px; accent-color: #b399ff; cursor: pointer; }
+.horizon-settings-fields:disabled .horizon-settings-toggle, .horizon-settings-fields:disabled input { cursor: default; }
+.horizon-settings-fields:disabled input, .horizon-settings-fields:disabled select { opacity: .55; }
+.horizon-settings-banner { display: flex; align-items: flex-start; gap: 11px; max-width: 1220px; margin: 0 auto 20px; padding: 13px 15px; border: 1px solid #8d6e3d55; border-radius: 10px; background: #6c50241c; color: #e0c59a; font-size: 12px; line-height: 1.6; }
+.horizon-settings-banner > svg { flex-shrink: 0; margin-top: 2px; }
+.horizon-settings-banner p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.horizon-settings-banner .button { min-height: 30px; padding: 5px 10px; font-size: 11px; }
+.horizon-settings-lod .horizon-settings-banner { margin: 17px 0 0; }
+.horizon-settings-banner.error { border-color: #94566d66; background: #95426418; color: #e4a5ba; }
+.horizon-settings-preset-note { margin-top: 17px; padding: 12px; border-radius: 8px; background: #a982ee0d; color: #c5aedc; font-size: 11px; line-height: 1.65; }
+.horizon-settings-files { display: grid; gap: 17px; }
+.horizon-settings-files > div { min-width: 0; }
+.horizon-settings-files > div > div { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 6px; }
+.horizon-settings-files strong { color: #d7c8e3; font-size: 12px; font-weight: 550; }
+.horizon-settings-files span { color: #a695b5; font-size: 11px; white-space: nowrap; }
+.horizon-settings-files code { display: block; color: #9d8bab; font-size: 11px; line-height: 1.65; overflow-wrap: anywhere; user-select: text; }
+.horizon-settings-file-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.horizon-settings-safe-note { margin-top: 15px; color: #a89ab5; font-size: 11px; line-height: 1.7; }
+.horizon-settings-footer { display: flex; align-items: center; gap: 12px; padding: 18px 34px; flex-shrink: 0; border-top: 1px solid #342b3e; background: #15111c; }
+.horizon-settings-footer p { margin-right: auto; color: #a99bb6; font-size: 11px; line-height: 1.5; }
+.horizon-settings-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; min-height: 300px; padding: 30px; text-align: center; }
+.horizon-settings-empty > svg { color: #ad89d6; }
+.horizon-settings-empty h2 { font-size: 18px; font-weight: 600; }
+.horizon-settings-empty p { max-width: 650px; color: #ad9fbb; font-size: 12px; overflow-wrap: anywhere; }
+.horizon-settings-spin { animation: horizon-settings-spin 1s linear infinite; }
+@keyframes horizon-settings-spin { to { transform: rotate(360deg); } }
+@media (max-width: 1050px) { .horizon-settings-grid, .horizon-settings-toggle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .horizon-settings-header { padding: 19px 20px; gap: 11px; }
+  .horizon-settings-header h1 { font-size: 22px; }
+  .horizon-settings-emblem { width: 42px; height: 42px; border-radius: 12px; }
+  .horizon-settings-nav { padding: 0 20px 14px; gap: 18px; }
+  .horizon-settings-scroll { padding: 18px 20px 25px; }
+  .horizon-settings-section { padding: 18px; }
+  .horizon-settings-footer { padding: 15px 20px; flex-wrap: wrap; }
+  .horizon-settings-footer p { flex-basis: 100%; }
+  .horizon-settings-footer .button:first-of-type { margin-left: auto; }
+  .horizon-settings-banner { flex-wrap: wrap; }
+}
+@media (max-width: 480px) { .horizon-settings-grid, .horizon-settings-toggle-grid { grid-template-columns: 1fr; } .horizon-settings-emblem { display: none; } }
+@media (prefers-reduced-motion: reduce) { .horizon-settings-spin { animation: none; } }

@@ -1,0 +1,26 @@
+.community-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr)); gap: 15px; }
+.community-card { display: flex; flex-direction: column; }
+.community-card .card-art { flex: none; }
+.community-card .card-body { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; flex: 1; }
+.community-card h2, .publication-pack strong { font-size: 17px; font-weight: 620; line-height: 1.35; overflow-wrap: anywhere; }
+.community-card footer { width: 100%; display: grid; gap: 12px; margin-top: auto; padding-top: 8px; }
+.community-card .card-meta { margin: 0; }
+.community-description { font-size: 13px; line-height: 1.55; color: #c7bfce; overflow-wrap: anywhere; white-space: pre-line; }
+.community-destination, .community-byline, .publication-counts span {
+  display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); overflow-wrap: anywhere;
+}
+.community-destination svg, .community-byline svg { flex: none; }
+.library-heading .community-destination { margin-top: 8px; }
+.publication-form { display: grid; gap: 16px; }
+.publication-pack { display: flex; gap: 12px; align-items: center; }
+.publication-pack > div:last-child { min-width: 0; display: grid; gap: 4px; }
+.publication-pack span { font-size: 12px; color: var(--muted); }
+.publication-meta, .publication-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.publication-counts { border-block: 1px solid var(--line); padding-block: 12px; }
+.publication-form textarea.settings-control { margin-top: 0; height: auto; }
+.publication-exclusions { display: grid; gap: 12px; font-size: 12px; line-height: 1.5; }
+.publication-exclusions details { color: #dbb981; }
+.publication-exclusions summary { cursor: pointer; }
+.publication-exclusions ul { margin-top: 8px; max-height: 105px; overflow: auto; color: var(--muted); overflow-wrap: anywhere; }
+.publication-exclusions label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.publication-exclusions input { accent-color: var(--accent); }

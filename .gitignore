@@ -1,0 +1,25 @@
+node_modules/
+dist/
+release/
+*.log
+.vite/
+.DS_Store
+Thumbs.db
+
+# секреты
+.env
+.env.*
+!.env.example
+.obsidian-update-key.pem
+*.pem
+*.key
+*.pfx
+*.p12
+
+# локальные кэши и тестовые профили
+.cache/
+.tmp-profile/
+
+# артефакты релиза
+release/latest.json
+release/updates/

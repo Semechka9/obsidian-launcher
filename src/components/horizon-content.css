@@ -1,0 +1,96 @@
+.horizon-content-scrim {
+  position: fixed; inset: 0; z-index: 12; display: flex;
+  background: #111016; color: var(--ink, #f2eff7); -webkit-app-region: no-drag;
+}
+.horizon-content-dialog {
+  width: 100%; height: 100%; min-width: 0; display: flex; flex-direction: column;
+  background: radial-gradient(ellipse at 85% -20%, #54336c30, transparent 55%), #111016;
+}
+.horizon-content-header { display: flex; align-items: center; gap: 14px; padding: 27px 34px 22px; flex-shrink: 0; }
+.horizon-content-header h1 { font-size: 27px; line-height: 1.25; font-weight: 680; letter-spacing: -.8px; }
+.horizon-content-header p { margin-bottom: 4px; color: #a19aa9; font-size: 11px; }
+.horizon-content-emblem { display: grid; place-items: center; width: 51px; height: 51px; border: 1px solid #8e62c640; border-radius: 15px; color: #c5a3fa; background: #a078ff12; }
+.horizon-content-refresh { margin-left: auto; }
+.horizon-content-header > .icon-button { width: 35px; height: 35px; }
+.horizon-content-tabs { display: flex; gap: 28px; padding: 0 34px; border-bottom: 1px solid #302c38; flex-shrink: 0; }
+.horizon-content-tabs button { display: inline-flex; align-items: center; gap: 9px; padding: 8px 0 16px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: #aaa2b5; font-size: 13px; font-weight: 550; }
+.horizon-content-tabs button[aria-selected="true"] { border-bottom-color: #b399ff; color: #d3beff; }
+.horizon-content-tabs button:hover { color: #e4d6fa; }
+.horizon-content-tabs button > span { padding: 1px 6px; border-radius: 5px; background: #ffffff08; font-size: 10px; color: #aaa0ba; }
+.horizon-content-toolbar { display: flex; gap: 14px; padding: 21px 34px 0; flex-shrink: 0; }
+.horizon-content-search { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; padding: 9px 13px; border: 1px solid #39323f; border-radius: 10px; color: #9a90a6; background: #18151e; }
+.horizon-content-search input { width: 100%; min-width: 0; outline: none; background: transparent; color: #eee7f6; font-size: 12px; }
+.horizon-content-search input::placeholder { color: #8e849b; }
+.horizon-content-search:focus-within { border-color: #a180d6; box-shadow: 0 0 0 2px #a180d622; }
+.horizon-content-toolbar .custom-select { min-width: 180px; }
+.horizon-content-context { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 15px 34px; flex-shrink: 0; }
+.horizon-content-context > p { color: #aaa0b6; font-size: 11px; }
+.horizon-content-filters { display: flex; gap: 5px; padding: 3px; border: 1px solid #302a38; border-radius: 9px; background: #17141d; }
+.horizon-content-filters button { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 6px; color: #a49aac; font-size: 11px; }
+.horizon-content-filters button[aria-pressed="true"] { color: #dfcdfa; background: #76509933; }
+.horizon-content-filters button > span { color: #8f829e; font-size: 10px; }
+.horizon-content-filters button:hover { color: #e8d9fa; }
+.horizon-content-found { color: #8d829a; font-size: 11px; white-space: nowrap; }
+.horizon-content-native-note { display: flex; gap: 9px; align-items: center; margin: 0 34px 15px; padding: 11px 13px; border: 1px solid #8d6e3d40; border-radius: 9px; color: #c9b492; background: #6c502412; font-size: 11px; }
+.horizon-content-results { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 3px 34px 30px; }
+.horizon-content-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; list-style: none; padding: 0; margin: 0; }
+.horizon-content-card { display: flex; flex-direction: column; min-width: 0; padding: 18px; border: 1px solid #37303f; border-radius: 13px; background: linear-gradient(130deg, #221c2b, #19161e); }
+.horizon-content-card-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.horizon-content-card-top > div { min-width: 0; }
+.horizon-content-card-top h2 { font-size: 14px; line-height: 1.35; font-weight: 630; overflow-wrap: anywhere; }
+.horizon-content-authors { margin-top: 4px; color: #95899f; font-size: 10px; overflow-wrap: anywhere; }
+.horizon-content-tile { display: grid; place-items: center; width: 47px; height: 47px; flex-shrink: 0; border: 1px solid #ffffff14; border-radius: 12px; color: #f8f1ff; font-size: 18px; font-weight: 650; letter-spacing: -.7px; text-shadow: 0 1px 8px #0004; }
+.horizon-content-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.horizon-content-badges:empty { display: none; }
+.horizon-content-badges > span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid #5c506e45; border-radius: 5px; color: #b0a2be; font-size: 9px; background: #c1a2ed08; }
+.horizon-content-badges > .installed { color: #9bd8b8; border-color: #5a987345; background: #669c7610; }
+.horizon-content-badges > .native, .horizon-content-badges > .experimental { color: #d7bd90; border-color: #b18c4a40; background: #a47b3410; }
+.horizon-content-summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 13px; color: #b7acbf; font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
+.horizon-content-categories { display: flex; flex-wrap: wrap; gap: 5px; margin: 12px 0; }
+.horizon-content-categories:empty { margin: 7px 0; }
+.horizon-content-categories > span { padding: 2px 6px; border-radius: 4px; background: #ffffff06; color: #9e8eac; font-size: 9px; }
+.horizon-content-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px; margin-top: auto; padding-top: 5px; color: #94849f; font-size: 10px; }
+.horizon-content-meta > span { display: inline-flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
+.horizon-content-card-action { display: flex; align-items: center; gap: 10px; padding-top: 15px; }
+.horizon-content-card-action .button { min-height: 33px; padding: 7px 11px; font-size: 11px; }
+.horizon-content-card-action .button:disabled { opacity: .5; }
+.horizon-content-disabled-note { color: #b59e82; font-size: 9px; }
+.horizon-content-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; min-height: 260px; padding: 35px 20px; text-align: center; }
+.horizon-content-empty > svg { color: #a987d0; }
+.horizon-content-empty h2 { font-size: 18px; font-weight: 600; }
+.horizon-content-empty p { max-width: 620px; color: #a99bb6; font-size: 12px; overflow-wrap: anywhere; }
+.horizon-content-status-error { display: flex; align-items: center; gap: 10px; margin: 0 34px 15px; padding: 12px; border: 1px solid #8f4e6040; border-radius: 9px; background: #a0516510; color: #dcb0bc; font-size: 11px; }
+.horizon-content-status-error p { flex: 1; overflow-wrap: anywhere; }
+.horizon-content-error { margin: 0 34px 15px; color: #e2a7b5; font-size: 11px; overflow-wrap: anywhere; }
+.horizon-content-confirm { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 17px; max-width: 540px; margin: auto; padding: 30px; text-align: center; }
+.horizon-content-confirm-icon { display: grid; place-items: center; width: 64px; height: 64px; border: 1px solid #b6748545; border-radius: 19px; background: #9f526921; color: #dca4b2; }
+.horizon-content-confirm h2 { font-size: 24px; line-height: 1.4; font-weight: 620; overflow-wrap: anywhere; }
+.horizon-content-confirm > p { color: #b8a8c4; font-size: 13px; line-height: 1.75; }
+.horizon-content-confirm > div { display: flex; justify-content: center; gap: 10px; margin-top: 6px; }
+.horizon-content-confirm .horizon-content-error { margin: 0; color: #e2a7b5; }
+.horizon-content-danger { border-color: #a8677b; background: #733e4d; color: #fff0f4; }
+.horizon-content-spin { animation: horizon-content-spin 1s linear infinite; }
+@keyframes horizon-content-spin { to { transform: rotate(360deg); } }
+@media (max-width: 760px) {
+  .horizon-content-header { padding: 20px; gap: 11px; }
+  .horizon-content-header h1 { font-size: 22px; }
+  .horizon-content-emblem { display: none; }
+  .horizon-content-refresh { padding: 8px; font-size: 0; gap: 0; }
+  .horizon-content-tabs { padding: 0 20px; gap: 20px; }
+  .horizon-content-tabs button { gap: 6px; font-size: 12px; }
+  .horizon-content-toolbar { padding: 17px 20px 0; gap: 10px; }
+  .horizon-content-context { padding: 13px 20px; }
+  .horizon-content-context > p { font-size: 10px; }
+  .horizon-content-found { display: none; }
+  .horizon-content-native-note, .horizon-content-status-error { margin-left: 20px; margin-right: 20px; }
+  .horizon-content-results { padding: 3px 20px 24px; }
+  .horizon-content-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+}
+@media (max-width: 500px) {
+  .horizon-content-toolbar { flex-direction: column; }
+  .horizon-content-toolbar .custom-select { width: 100%; }
+  .horizon-content-tabs { gap: 13px; }
+  .horizon-content-tabs button > svg { display: none; }
+  .horizon-content-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .horizon-content-spin { animation: none; } }
