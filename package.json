@@ -1,7 +1,7 @@
 {
   "name": "obsidian-launcher",
   "productName": "Obsidian Launcher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Настольный лаунчер Minecraft с каталогом авторских сборок",
@@ -22,7 +22,9 @@
     "test": "node --test",
     "package": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder",
-    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never"
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "update:key": "node scripts/update-key.mjs --init",
+    "update:manifest": "node scripts/update-manifest.mjs"
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
@@ -61,11 +63,21 @@
       {
         "from": "public/art",
         "to": "art",
-        "filter": ["obsidian.ico", "obsidian.png"]
+        "filter": [
+          "obsidian.ico",
+          "obsidian.png"
+        ]
       }
     ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "public/art/obsidian.ico"
     },
     "nsis": {

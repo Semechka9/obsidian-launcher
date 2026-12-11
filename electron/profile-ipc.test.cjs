@@ -38,6 +38,7 @@ async function launcherFixture(t, account) {
   const started = new Promise((resolve, reject) => { ready = resolve; failed = reject; });
   const app = Object.assign(new EventEmitter(), {
     isPackaged: true, isReady: () => true,
+    getVersion: () => '1.0.0',
     setName() {}, setAppUserModelId() {}, setAppLogsPath() {}, requestSingleInstanceLock: () => true,
     whenReady: () => Promise.resolve(), getPath: () => dir, quit() { quitCount++; },
   });

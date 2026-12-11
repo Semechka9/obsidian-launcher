@@ -12,3 +12,7 @@ await writeFile(path.join(target, 'community-config.json'), JSON.stringify({
   VITE_SUPABASE_URL: config.VITE_SUPABASE_URL || '',
   VITE_SUPABASE_ANON_KEY: config.VITE_SUPABASE_ANON_KEY || ''
 }, null, 2) + '\n')
+await writeFile(path.join(target, 'update-config.json'), JSON.stringify({
+  url: config.VITE_UPDATE_URL || '',
+  channel: config.VITE_UPDATE_CHANNEL || 'stable'
+}, null, 2) + '\n')

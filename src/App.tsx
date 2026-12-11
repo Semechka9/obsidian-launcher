@@ -15,6 +15,7 @@ import { CommunityCatalog, PublicationDialog } from './components/CommunityPage'
 import { ScreenshotsPage } from './components/ScreenshotsPage'
 import { Dialog } from './components/ui'
 import { InstanceDialog } from './components/InstanceDialog'
+import { UpdateBanner } from './components/LauncherUpdate'
 
 const HorizonSettingsDialog = lazy(() => import('./components/HorizonSettingsDialog').then(module => ({ default: module.HorizonSettingsDialog })))
 
@@ -176,7 +177,7 @@ export default function App() {
     try {
       const previous = await api.horizonStatus()
       await api.installHorizon()
-      notify('Horizon установлен')
+      notify(previous.installed ? 'Движок Horizon обновлён. Мир и моды сохранены.' : 'Horizon установлен')
       if (!previous.installed) await startHorizon()
     } catch (err) { notify(errorMessage(err), true) }
     finally { lock.current = false; setAction(false); setProgress(null) }
@@ -268,8 +269,9 @@ export default function App() {
     onInstall={() => void installHorizon()} onLaunch={() => void launchHorizon()}
     onOpenContent={() => setHorizonContentOpen(true)} onOpenSettings={() => setHorizonSettingsOpen(true)} notify={notify} />
   return <div className="app-shell">
-    <Sidebar tab={tab} changeTab={setTab} account={data.account} editProfile={() => setProfile(true)} />
+    <Sidebar tab={tab} changeTab={setTab} account={data.account} editProfile={() => setProfile(true)} version={data.launcherVersion} />
     <div className="workspace"><Titlebar tab={tab} activity={busy} running={running} />
+      <UpdateBanner onOpenSettings={() => setTab('settings')} />
       <main className="content-scroll" ref={scroller}><div className="content">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} transition={{ duration: .15 }}>

@@ -6,6 +6,7 @@ import type { Progress, Settings, SystemInfo } from '../types'
 import './settings.css'
 import { RuntimePicker } from './RuntimePicker'
 import { CustomSelect } from './CustomSelect'
+import { LauncherUpdateCard } from './LauncherUpdate'
 
 interface Props {
   settings: Settings
@@ -210,6 +211,7 @@ export function SettingsPage({ settings, system, onSaved, notify, progress }: Pr
         </section>
       </fieldset>
     </form>
+    <LauncherUpdateCard />
     <VersionBrowser />
   </section>
 }

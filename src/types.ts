@@ -63,6 +63,22 @@ export interface Bootstrap extends Catalog {
   screenshots: Screenshot[]
   activity?: Progress | null
   game?: GameSession | null
+  launcherVersion: string
+}
+export interface LauncherUpdateState {
+  status: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'error' | 'disabled' | 'unsupported'
+  currentVersion: string
+  version: string | null
+  channel: string
+  notes: string
+  publishedAt: string | null
+  sizeBytes: number
+  percent: number
+  error: string | null
+  checkedAt: string | null
+  dismissedVersion: string | null
+  canInstall: boolean
+  manifestUrl: string
 }
 export interface NativeClient { id: string; name: string; importedAt: string; executable: string; args: string[]; sizeBytes: number }
 export interface HorizonStatus { version: string; installed: boolean; prepared: boolean; updateAvailable: boolean; installedVersion: string | null; sizeBytes: number }
@@ -227,9 +243,15 @@ export interface LauncherAPI {
   removeScreenshot(id: string): Promise<unknown>
   listVersions(): Promise<MinecraftVersion[]>
   listLoaderVersions(loader: string, mcVersion: string): Promise<string[]>
+  launcherUpdate(): Promise<LauncherUpdateState>
+  checkLauncherUpdate(): Promise<LauncherUpdateState>
+  downloadLauncherUpdate(): Promise<LauncherUpdateState>
+  installLauncherUpdate(): Promise<LauncherUpdateState>
+  dismissLauncherUpdate(version: string): Promise<LauncherUpdateState>
   windowControl(action: 'minimize' | 'maximize' | 'close'): Promise<void>
   onProgress(fn: (progress: Progress) => void): () => void
   onGameExit(fn: (exit: GameExit) => void): () => void
   onTaskEnd(fn: (task: {kind: string; packId?: string; ok: boolean; message?: string}) => void): () => void
+  onLauncherUpdate(fn: (state: LauncherUpdateState) => void): () => void
 }
 declare global { interface Window { obsidian?: LauncherAPI } }

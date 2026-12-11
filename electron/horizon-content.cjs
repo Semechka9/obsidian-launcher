@@ -369,7 +369,7 @@ function createHorizonContent(options = {}) {
     return hash.digest('hex');
   }
 
-  async function installHorizonContent(root, { id } = {}) {
+  async function installHorizonContent(root, { id } = {}, options = {}) {
     checkedId(id);
     const project = (await loadHorizonRegistry()).find(project => project.id === id);
     if (!project) throw Error('Проект отсутствует в реестре Horizon или отозван.');
@@ -385,6 +385,16 @@ function createHorizonContent(options = {}) {
     }
     return withRoot(root, async root => {
       const game = path.join(root, 'game');
+      if (options.requiredBuild && project.kind !== 'resourcepack') {
+        let installed = null;
+        try {
+          const text = await readText(path.join(root, '.obsidian-horizon.json'), 1024 * 1024);
+          if (text) installed = JSON.parse(text)?.build ?? null;
+        } catch { installed = null; }
+        if (typeof installed === 'string' && installed !== options.requiredBuild) {
+          throw Error('Сначала обновите движок Horizon до ' + options.requiredBuild + '.');
+        }
+      }
       const destination = path.join(game, folders[project.kind]);
       await directory(destination);
       const target = path.join(destination, name);

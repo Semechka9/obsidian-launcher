@@ -18,6 +18,7 @@ const { responseFor } = require('./runtime/io.cjs');
 const build = 'nightly-2026-11-20-0a875da';
 const zipUrl = 'https://github.com/horizon-rust/horizon/releases/download/nightly-2026-11-20/horizon-windows-x64.zip';
 const zipSha256 = '5514bc94f1d2c9b370f4444726236ad9e303d2d34e1323593393e7ebe07abac3';
+const zipSize = 77548753;
 const minecraft = '26.3', javaMajor = 25;
 const pinnedManifestUrl = 'https://piston-meta.mojang.com/v1/packages/11f1aefe473eefba0af62e3286c33b692807b2eb/26.3.json';
 const pinnedManifestSha1 = '11f1aefe473eefba0af62e3286c33b692807b2eb';
@@ -28,6 +29,59 @@ const resourcesRelative = '.local/horizon-client/26.3';
 const MAX_ZIP = 128 * 1024 * 1024, MAX_ENTRIES = 5000;
 const MAX_FILE = 256 * 1024 * 1024, MAX_TOTAL = 512 * 1024 * 1024;
 const reserved = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
+const fallbackTarget = { build, url: zipUrl, sha256: zipSha256, size: zipSize };
+
+function normalizeTarget(value) {
+  const source = value && typeof value === 'object' ? value : {};
+  const target = { ...fallbackTarget };
+  if (source.build !== undefined) {
+    if (typeof source.build !== 'string' || !source.build.trim() || source.build.length > 120) throw new Error('Некорректная сборка Horizon в манифесте обновления.');
+    target.build = source.build.trim();
+  }
+  if (source.url !== undefined) {
+    let url;
+    try { url = new URL(source.url); }
+    catch { throw new Error('Некорректный адрес сборки Horizon в манифесте обновления.'); }
+    if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) {
+      throw new Error('Адрес сборки Horizon должен быть HTTPS без логина и нестандартного порта.');
+    }
+    target.url = url.href;
+  }
+  if (source.sha256 !== undefined) {
+    if (typeof source.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(source.sha256)) {
+      throw new Error('Некорректный SHA-256 сборки Horizon в манифесте обновления.');
+    }
+    target.sha256 = source.sha256;
+  }
+  if (source.size !== undefined) {
+    if (!Number.isSafeInteger(source.size) || source.size < 1 || source.size > MAX_ZIP) {
+      throw new Error('Некорректный размер сборки Horizon в манифесте обновления.');
+    }
+    target.size = source.size;
+  }
+  return target;
+}
+
+function targetNewer(next, installed) {
+  if (typeof next !== 'string' || typeof installed !== 'string' || !next || !installed || next === installed) return false;
+  const nightly = /^nightly-(\d{4}-\d{2}-\d{2})-[0-9a-z]+$/i;
+  const a = nightly.exec(next), b = nightly.exec(installed);
+  if (a && b) return a[1] > b[1];
+  const release = /^(\d+)\.(\d+)\.(\d+)$/;
+  const c = release.exec(next), d = release.exec(installed);
+  if (c && d) {
+    for (let index = 1; index <= 3; index++) {
+      if (Number(c[index]) !== Number(d[index])) return Number(c[index]) > Number(d[index]);
+    }
+    return false;
+  }
+  return true;
+}
+
+function engineOutdated(installed, target) {
+  const selected = normalizeTarget(target);
+  return typeof installed === 'string' && installed !== selected.build ? selected.build : null;
+}
 
 function relativeParts(relative) {
   if (typeof relative !== 'string' || !relative || /^[\\/]/.test(relative) || /[\x00-\x1f<>:"|?*]/.test(relative)) {
@@ -108,14 +162,17 @@ function parseLock(value) {
   return mc;
 }
 
-async function needsPrepare(root, receipt) {
-  if (receipt?.format !== 1 || receipt.build !== build || receipt.minecraft !== minecraft) return true;
+async function needsPrepare(root, receipt, buildId = build) {
+  if (receipt?.format !== 1 || receipt.build !== buildId || receipt.minecraft !== minecraft) return true;
   const info = await inspect(resourcesDirectory(root), true);
   return !info?.isDirectory();
 }
 
-async function horizonStatus(root) {
-  const empty = { version: build, installed: false, prepared: false, updateAvailable: false, installedVersion: null, sizeBytes: 0 };
+async function horizonStatus(root, target) {
+  let selected;
+  try { selected = normalizeTarget(target); }
+  catch { selected = { ...fallbackTarget }; }
+  const empty = { version: selected.build, installed: false, prepared: false, updateAvailable: false, installedVersion: null, sizeBytes: 0 };
   try {
     root = path.resolve(root);
     if (!(await inspect(root, true))?.isDirectory()) return empty;
@@ -124,11 +181,20 @@ async function horizonStatus(root) {
     const installed = Boolean(exe && receiptFile);
     const receipt = receiptFile ? await readJson(inside(root, receiptName)) : null;
     return {
-      version: build, installed, prepared: installed && !await needsPrepare(root, receipt),
-      updateAvailable: Boolean(installed && receipt && receipt.build !== build),
+      version: selected.build, installed, prepared: installed && !await needsPrepare(root, receipt, selected.build),
+      updateAvailable: Boolean(installed && receipt?.build && receipt.build !== selected.build && targetNewer(selected.build, receipt.build)),
       installedVersion: receipt?.build ?? null, sizeBytes: await treeSize(root),
     };
   } catch { return empty; }
+}
+
+async function receiptBuild(root) {
+  try {
+    const file = inside(path.resolve(root), receiptName);
+    if (!await regularFile(file, true)) return null;
+    const receipt = await readJson(file);
+    return typeof receipt?.build === 'string' && receipt.build ? receipt.build : null;
+  } catch { return null; }
 }
 
 async function atomicWrite(file, value) {
@@ -377,7 +443,7 @@ function prepareFailure(message, lines, logPath) {
   return new Error(prefix + (tail ? '\n' + tail : ''));
 }
 
-async function prepareResources(root, gameRoot, java, serverJar, report) {
+async function prepareResources(root, gameRoot, java, serverJar, report, buildId = build) {
   const executable = inside(root, 'horizon-prepare.exe');
   await regularFile(executable);
   await regularFile(java);
@@ -454,10 +520,10 @@ async function prepareResources(root, gameRoot, java, serverJar, report) {
     throw error;
   }
   await treeSize(resourcesDirectory(root));
-  await atomicWrite(inside(root, receiptName), JSON.stringify({ format: 1, build, minecraft, preparedAt: new Date().toISOString(), resources: resourcesDirectory(root) }, null, 2));
+  await atomicWrite(inside(root, receiptName), JSON.stringify({ format: 1, build: buildId, minecraft, preparedAt: new Date().toISOString(), resources: resourcesDirectory(root) }, null, 2));
 }
 
-async function preservePrepared(root, stage, moves) {
+async function preservePrepared(root, stage, moves, buildId = build) {
   const receiptFile = inside(root, receiptName);
   let receipt = null;
   if (await regularFile(receiptFile, true)) {
@@ -474,7 +540,7 @@ async function preservePrepared(root, stage, moves) {
     return true;
   };
   if (await inspect(inside(root, 'game'), true)) await move('game');
-  if (!await needsPrepare(root, receipt) && !await inspect(inside(stage, receiptName), true)) {
+  if (!await needsPrepare(root, receipt, buildId) && !await inspect(inside(stage, receiptName), true)) {
     await treeSize(resourcesDirectory(root));
     if (await move(resourcesRelative)) await atomicWrite(inside(stage, receiptName), JSON.stringify(receipt, null, 2));
   }
@@ -482,21 +548,23 @@ async function preservePrepared(root, stage, moves) {
   if (await hasHash(inside(root, relativeServer), serverSha1, serverSize)) await move(relativeServer);
 }
 
-async function installHorizon({ root, gameRoot, runtimeDir, settings, report = () => {} }) {
+async function installHorizon({ root, gameRoot, runtimeDir, settings, report = () => {}, target }) {
+  const selected = normalizeTarget(target);
+  if (selected.size > MAX_ZIP) throw new Error('Сборка Horizon превышает допустимый размер.');
   root = await directory(path.resolve(root));
   gameRoot = await directory(path.resolve(gameRoot));
-  const part = inside(root, '.cache/horizon-' + build + '.zip.part');
-  const cacheRelative = '.cache/horizon-' + build + '.zip', cached = inside(root, cacheRelative);
+  const part = inside(root, '.cache/horizon-' + selected.build + '.zip.part');
+  const cacheRelative = '.cache/horizon-' + selected.build + '.zip', cached = inside(root, cacheRelative);
   const token = randomUUID(), stage = inside(root, '.install-' + token);
   const parent = path.dirname(root), ready = inside(parent, '.horizon-install-' + token);
   let stageMoved = false, installed = false;
   const preserved = [];
   try {
     const cachedInfo = await regularFile(cached, true);
-    if (!cachedInfo || cachedInfo.size > MAX_ZIP || !await hasHash(cached, zipSha256, undefined, 'sha256')) {
+    if (!cachedInfo || cachedInfo.size > MAX_ZIP || !await hasHash(cached, selected.sha256, undefined, 'sha256')) {
       let lastDownload = 0;
       report({ phase: 'horizon-download', message: 'Загрузка Horizon с официального GitHub', percent: 0, speedMbps: 0 });
-      await download({ url: zipUrl, file: part, algorithm: 'sha256', expected: zipSha256, limit: MAX_ZIP, corrupt: 'Архив Horizon повреждён',
+      await download({ url: selected.url, file: part, algorithm: 'sha256', expected: selected.sha256, size: selected.size, limit: MAX_ZIP, corrupt: 'Архив Horizon повреждён',
         onBytes(received, total) {
           if (Date.now() - lastDownload < 100) return;
           lastDownload = Date.now();
@@ -512,7 +580,7 @@ async function installHorizon({ root, gameRoot, runtimeDir, settings, report = (
     for (const name of ['horizon-client.exe', 'horizon-prepare.exe', 'research-lock.json']) await regularFile(inside(stage, name));
     parseLock(await readJson(inside(stage, 'research-lock.json')));
     await treeSize(root); // Refuse links anywhere before moving or removing old files.
-    await preservePrepared(root, stage, preserved);
+    await preservePrepared(root, stage, preserved, selected.build);
     // Keep the verified archive through root replacement and use the existing
     // rollback path to restore it if a directory rename fails.
     const stagedCache = inside(stage, cacheRelative);
@@ -574,20 +642,21 @@ async function installHorizon({ root, gameRoot, runtimeDir, settings, report = (
   const serverJar = await pinnedFiles(root, gameRoot, report);
   const receiptFile = inside(root, receiptName);
   const receipt = await regularFile(receiptFile, true) ? await readJson(receiptFile) : null;
-  if (await needsPrepare(root, receipt)) await prepareResources(root, gameRoot, preparedGame.java, serverJar, report);
+  if (await needsPrepare(root, receipt, selected.build)) await prepareResources(root, gameRoot, preparedGame.java, serverJar, report, selected.build);
   report({ phase: 'ready', message: 'Horizon установлен', percent: 100, speedMbps: 0 });
-  return horizonStatus(root);
+  return horizonStatus(root, selected);
 }
 
 function launchArgs(root, settings, name) {
   return ['--resources', resourcesDirectory(root), '--name', name, '--width', String(settings.width), '--height', String(settings.height)];
 }
 
-async function launchHorizon(root, { settings, name, onExit } = {}) {
+async function launchHorizon(root, { settings, name, onExit, target } = {}) {
+  const selected = normalizeTarget(target);
   root = path.resolve(root);
   if (!(await inspect(root)).isDirectory()) throw new Error('Horizon не установлен.');
   const receipt = await readJson(inside(root, receiptName));
-  if (await needsPrepare(root, receipt)) throw new Error('Horizon ещё не подготовлен. Переустановите клиент.');
+  if (await needsPrepare(root, receipt, selected.build)) throw new Error('Horizon ещё не подготовлен. Переустановите клиент.');
   const executable = inside(root, 'horizon-client.exe');
   await regularFile(executable);
   await treeSize(resourcesDirectory(root));
@@ -622,4 +691,4 @@ async function launchHorizon(root, { settings, name, onExit } = {}) {
   return { pid: child.pid, logPath };
 }
 
-module.exports = { horizonStatus, installHorizon, launchHorizon, horizonDirectory, parseLock, assetPlan, libraryPlan, launchArgs, needsPrepare, safeExtract };
+module.exports = { horizonStatus, installHorizon, launchHorizon, horizonDirectory, parseLock, assetPlan, libraryPlan, launchArgs, needsPrepare, safeExtract, normalizeTarget, targetNewer, engineOutdated, receiptBuild };

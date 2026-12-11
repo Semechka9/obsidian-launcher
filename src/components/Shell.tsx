@@ -10,8 +10,8 @@ const entries = [
   { id: 'clients', name: 'Клиенты', icon: Cpu },
   { id: 'screenshots', name: 'Скриншоты', icon: Images }, { id: 'settings', name: 'Настройки', icon: Settings2 }
 ] as const
-export function Sidebar({ tab, changeTab, account, editProfile }: {
-  tab: Tab; changeTab: (tab: Tab) => void; account: Account; editProfile: () => void
+export function Sidebar({ tab, changeTab, account, editProfile, version }: {
+  tab: Tab; changeTab: (tab: Tab) => void; account: Account; editProfile: () => void; version: string
 }) {
   return <aside className="sidebar select-none backdrop-blur-md">
     <div className="brand" aria-label="Obsidian Launcher">
@@ -30,7 +30,7 @@ export function Sidebar({ tab, changeTab, account, editProfile }: {
         </div>)}
     </nav>
     <div className="sidebar-base">
-      <div className="app-version"><HardDrive size={13} /><span>Версия лаунчера</span><b>1.0.0</b></div>
+      <div className="app-version"><HardDrive size={13} /><span>Версия лаунчера</span><b>{version}</b></div>
       <motion.button type="button" className="profile-button" title="Профиль игрока" onClick={editProfile} whileTap={{ scale: .98 }}>
         <Avatar account={account} size={38} /><span className="profile-label"><strong>{account.name}</strong>
         <small><i className="offline" />Офлайн-профиль</small></span><ChevronsUpDown size={15} className="profile-arrow" />

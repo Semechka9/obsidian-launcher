@@ -474,22 +474,16 @@ test('installHorizon restores game and cleans staging directories when root repl
           if (!failed && isCommit) { failed = true; throw new Error('fixture root replacement failed'); }
           return fs.rename(source, target);
         } },
-        'node:crypto': { ...crypto, createHash(algorithm) {
-          const real = crypto.createHash(algorithm);
-          const wrapped = { update(value) { real.update(value); return wrapped; }, digest(encoding) {
-            const actual = real.digest(encoding);
-            return algorithm === 'sha256' && actual === archiveHash
-              ? '5514bc94f1d2c9b370f4444726236ad9e303d2d34e1323593393e7ebe07abac3' : actual;
-          } };
-          return wrapped;
-        } },
         './runtime/io.cjs': { async responseFor(url) {
           assert.equal(url, 'https://github.com/horizon-rust/horizon/releases/download/nightly-2026-11-20/horizon-windows-x64.zip');
           return new Response(archive);
         } },
         './runtime/index.cjs': { prepareGame() { assert.fail('runtime must not run after root replacement fails'); } },
       } });
-      await assert.rejects(rollback.installHorizon({ root, gameRoot: path.join(base, 'shared'), settings: {} }), /fixture root replacement failed/);
+      await assert.rejects(rollback.installHorizon({
+        root, gameRoot: path.join(base, 'shared'), settings: {},
+        target: { sha256: archiveHash, size: archive.length },
+      }), /fixture root replacement failed/);
       assert.equal(failed, true);
       for (const [relative, value] of Object.entries(files)) {
         assert.equal(await fs.readFile(path.join(root, 'game', ...relative.split('/')), 'utf8'), value);
@@ -573,16 +567,12 @@ test('installation downloads pinned libraries, caches the verified ZIP after fai
     ['sha1:' + hash('sha1', server), minecraft.server_sha1],
   ]);
   let requests = [], archiveRequests = 0, activeAssets = 0, maximumAssets = 0, prepared = 0, runtimeCalls = 0, failPreparation = true;
-  let archive;
-  function buildArchive() {
-    const zip = new AdmZip();
-    zip.addFile('horizon-windows-x64/horizon-client.exe', Buffer.from('client'));
-    zip.addFile('horizon-windows-x64/horizon-prepare.exe', Buffer.from('prepare'));
-    zip.addFile('horizon-windows-x64/research-lock.json', Buffer.from(JSON.stringify({ minecraft })));
-    archive = zip.toBuffer();
-    aliases.set('sha256:' + hash('sha256', archive), '5514bc94f1d2c9b370f4444726236ad9e303d2d34e1323593393e7ebe07abac3');
-  }
-  buildArchive();
+  const zip = new AdmZip();
+  zip.addFile('horizon-windows-x64/horizon-client.exe', Buffer.from('client'));
+  zip.addFile('horizon-windows-x64/horizon-prepare.exe', Buffer.from('prepare'));
+  zip.addFile('horizon-windows-x64/research-lock.json', Buffer.from(JSON.stringify({ minecraft })));
+  const archive = zip.toBuffer();
+  const target = { sha256: hash('sha256', archive), size: archive.length };
   const fakeCrypto = { ...crypto, createHash(algorithm) {
     const real = crypto.createHash(algorithm);
     const wrapped = {
@@ -664,7 +654,7 @@ test('installation downloads pinned libraries, caches the verified ZIP after fai
   await fs.mkdir(path.dirname(indexPath), { recursive: true });
   await fs.writeFile(indexPath, 'stale index');
   const reports = [];
-  const options = { root, gameRoot, runtimeDir, settings: { width: 1280, height: 720 }, report: value => reports.push(value) };
+  const options = { root, gameRoot, runtimeDir, target, settings: { width: 1280, height: 720 }, report: value => reports.push(value) };
   let failureLog;
   await assert.rejects(installed.installHorizon(options), error => {
     assert.match(error.message, /ERROR: final fixture preparation failed/);
@@ -731,7 +721,6 @@ test('installation downloads pinned libraries, caches the verified ZIP after fai
       assert.equal(await fs.readFile(path.join(root, 'game', ...relative.split('/')), 'utf8'), bytes, relative + ' survives root replacement');
     }
   };
-  buildArchive();
   requests = [];
   status = await installed.installHorizon(options);
   assert.equal(status.prepared, true);

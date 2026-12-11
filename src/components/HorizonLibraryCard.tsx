@@ -29,6 +29,7 @@ export function HorizonLibraryCard({ refreshKey, busy, running, onInstall, onLau
   const [openingFolder, setOpeningFolder] = useState(false)
   const opening = useRef(false)
   const mounted = useRef(false)
+  const lastUpdateVersion = useRef('')
   const notifyRef = useRef(notify)
   useEffect(() => { notifyRef.current = notify }, [notify])
   useEffect(() => {
@@ -52,8 +53,14 @@ export function HorizonLibraryCard({ refreshKey, busy, running, onInstall, onLau
     const unsubscribe = api.onTaskEnd(task => {
       if (task.kind === 'horizon-install' || task.kind === 'horizon-launch') void refresh()
     })
+    const unsubscribeUpdate = api.onLauncherUpdate(update => {
+      if (!update.version || update.version === lastUpdateVersion.current) return
+      if (!['available', 'current', 'ready'].includes(update.status)) return
+      lastUpdateVersion.current = update.version
+      void refresh()
+    })
     void refresh()
-    return () => { live = false; unsubscribe() }
+    return () => { live = false; unsubscribe(); unsubscribeUpdate() }
   }, [refreshKey])
 
   const locked = status === null || busy || running || openingFolder

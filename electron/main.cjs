@@ -21,6 +21,7 @@ const community = require('./community.cjs');
 const packs = require('./packs/index.cjs');
 const runtime = require('./runtime/index.cjs');
 const customVersions = require('../dist/services/customVersions.js');
+const updaterModule = require('./updater.cjs');
 const { removeLegacyModCopies } = require('./legacy-mod-cleanup.cjs');
 
 app.setName('Obsidian Launcher');
@@ -41,6 +42,31 @@ let communityService, publication;
 const coverPicker = new CoverPicker();
 const catalogRequests = new Map();
 const gallery = new library.ScreenshotLibrary();
+
+function updateConfig() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'dist', 'services', 'update-config.json'), 'utf8'));
+  } catch { return {}; }
+}
+function updatePublicKey() {
+  try { return require('./update-key.cjs').publicKey || ''; }
+  catch { return ''; }
+}
+
+const updaterConfig = updateConfig();
+const launcherUpdater = updaterModule.createLauncherUpdater({
+  manifestUrl: process.env.OBSIDIAN_UPDATE_URL || updaterConfig.url || '',
+  publicKey: updatePublicKey(),
+  currentVersion: app.getVersion(),
+  channel: process.env.OBSIDIAN_UPDATE_CHANNEL || updaterConfig.channel || 'stable',
+  packaged: app.isPackaged,
+  platform: process.platform,
+  userDataPath: userDir,
+  app: { quit: () => app.quit() },
+  isBusy: () => Boolean(task || game || profileTask),
+  onEvent: state => emit('launcher-update', state),
+});
+const horizonTarget = () => launcherUpdater.component('horizon');
 
 function devAddress() {
   if (app.isPackaged) return null;
@@ -305,7 +331,7 @@ function registerCommands() {
     }
     if (shotResult.status === 'rejected') warnings.push(shotResult.reason.message);
     return { ...details, settings: preferences, account: accounts.public(), system: { totalRamGb },
-      screenshots: shotResult.status === 'fulfilled' ? shotResult.value : [], activity, game, warnings };
+      screenshots: shotResult.status === 'fulfilled' ? shotResult.value : [], activity, game, warnings, launcherVersion: app.getVersion() };
   });
 
   bind('refreshCatalog', (refresh = true) => catalogDetails(settings(), refresh !== false));
@@ -430,7 +456,7 @@ function registerCommands() {
     return nativeClients.listNativeClients(root);
   }));
   bind('openNativeClientFolder', async id => showPath(await nativeClients.nativeClientDirectory(await clientsRoot(), id)));
-  bind('horizonStatus', async () => horizon.horizonStatus(await horizonRoot()));
+  bind('horizonStatus', async () => horizon.horizonStatus(await horizonRoot(), horizonTarget()));
   bind('horizonSettings', async () => horizonSettings.readHorizonSettings(await horizonRoot()));
   bind('saveHorizonSettings', async patch => {
     if (profileTask) throw new Error('Дождитесь завершения изменения профиля.');
@@ -449,14 +475,15 @@ function registerCommands() {
     const preferences = settings();
     const root = await library.scopedDirectory(preferences.installDir, ['rust', 'horizon'], true);
     const gameRoot = await library.scopedDirectory(preferences.installDir, ['shared'], true);
-    await horizon.installHorizon({ root, gameRoot, runtimeDir, settings: preferences, report });
-    return horizon.horizonStatus(root);
+    const target = horizonTarget();
+    await horizon.installHorizon({ root, gameRoot, runtimeDir, settings: preferences, report, target });
+    return horizon.horizonStatus(root, target);
   }));
   bind('launchHorizon', () => withTask('horizon-launch', 'horizon', async report => {
     const session = { packId: 'horizon' };
     let exited = false;
     const result = await horizon.launchHorizon(await horizonRoot(), {
-      settings: settings(), name: accounts.public().name,
+      settings: settings(), name: accounts.public().name, target: horizonTarget(),
       onExit(exit) {
         exited = true;
         if (game === session) game = null;
@@ -475,7 +502,7 @@ function registerCommands() {
   bind('horizonContentStatus', async () => horizonContent.horizonContentStatus(await horizonRoot()));
   bind('installHorizonContent', request => withTask('horizon-content', null, async report => {
     report({ phase: 'horizon-content', message: 'Скачиваем контент Horizon', percent: 0 });
-    const result = await horizonContent.installHorizonContent(await horizonRoot(), request);
+    const result = await horizonContent.installHorizonContent(await horizonRoot(), request, { requiredBuild: horizonTarget()?.build });
     report({ phase: 'horizon-content', message: 'Контент Horizon установлен', percent: 100 });
     return result;
   }));
@@ -558,6 +585,11 @@ function registerCommands() {
     await shell.trashItem((await gallery.lookup(id, dir)).file);
     return gallery.list(dir);
   });
+  bind('launcherUpdate', () => launcherUpdater.state());
+  bind('checkLauncherUpdate', () => launcherUpdater.check());
+  bind('downloadLauncherUpdate', () => withTask('launcher-update', null, () => launcherUpdater.download()));
+  bind('installLauncherUpdate', () => launcherUpdater.install());
+  bind('dismissLauncherUpdate', version => launcherUpdater.dismiss(version));
   bind('windowControl', action => {
     if (action === 'minimize') mainWindow.minimize();
     else if (action === 'maximize') mainWindow.isMaximized() ? mainWindow.unmaximize() : mainWindow.maximize();
@@ -649,6 +681,7 @@ else {
     registerCommands();
     startupReady = true;
     await createWindow();
+    launcherUpdater.start();
     app.on('activate', () => { if (!mainWindow) createWindow().catch(startupError); });
   }).catch(startupError);
   app.on('window-all-closed', quitIfIdle);

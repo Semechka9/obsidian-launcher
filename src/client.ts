@@ -1,5 +1,5 @@
 import catalog from '../catalog/modpacks.json'
-import type { Account, Bootstrap, CommunityPage, LauncherAPI, MinecraftVersion, ModrinthHit, Pack, Settings } from './types'
+import type { Account, Bootstrap, CommunityPage, LauncherAPI, LauncherUpdateState, MinecraftVersion, ModrinthHit, Pack, Settings } from './types'
 
 export const isDesktop = Boolean(window.obsidian)
 const bundledPacks = catalog.packs as Pack[]
@@ -10,7 +10,12 @@ const initialSettings: Settings = {
 const initialAccount: Account = { type: 'offline', name: 'Obsidian', uuid: '' }
 export const initialState: Bootstrap = {
   packs: bundledPacks, statuses: {}, account: initialAccount, settings: initialSettings,
-  system: { totalRamGb: 0 }, screenshots: []
+  system: { totalRamGb: 0 }, screenshots: [], launcherVersion: '1.0.0'
+}
+const unavailableUpdate: LauncherUpdateState = {
+  status: 'disabled', currentVersion: '1.0.0', version: null, channel: 'stable', notes: '', publishedAt: null,
+  sizeBytes: 0, percent: 0, error: 'Обновления доступны в настольном приложении.', checkedAt: null,
+  dismissedVersion: null, canInstall: false, manifestUrl: ''
 }
 
 // Browser users can explore the bundled catalog and retain local interface preferences.
@@ -76,8 +81,11 @@ const preview: LauncherAPI = {
   openScreenshotsFolder: desktopAction, openScreenshot: desktopAction, removeScreenshot: desktopAction,
   listVersions: () => catalogRead<MinecraftVersion[]>('versions'),
   listLoaderVersions: (loader, version) => catalogRead<string[]>('loaders', { loader, version }),
+  async launcherUpdate() { return unavailableUpdate },
+  checkLauncherUpdate: desktopAction, downloadLauncherUpdate: desktopAction,
+  installLauncherUpdate: desktopAction, dismissLauncherUpdate: desktopAction,
   windowControl: desktopAction,
-  onProgress: () => () => {}, onGameExit: () => () => {}, onTaskEnd: () => () => {}
+  onProgress: () => () => {}, onGameExit: () => () => {}, onTaskEnd: () => () => {}, onLauncherUpdate: () => () => {}
 }
 export const api: LauncherAPI = window.obsidian ?? preview
 export function errorMessage(error: unknown) { return error instanceof Error ? error.message : String(error) }

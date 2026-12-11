@@ -133,6 +133,7 @@ test('desktop IPC verifies the pack before spawn and holds the operation lock th
   const cleanupGate = new Promise(resolve => { finishCleanup = resolve })
   const app = Object.assign(new EventEmitter(), {
     isPackaged: true, isReady: () => true,
+    getVersion: () => '1.0.0',
     setName() {}, setAppUserModelId() {}, setAppLogsPath(file) { assert.equal(file, path.join(dir, 'logs')) }, requestSingleInstanceLock: () => true,
     whenReady: () => Promise.resolve(), getPath: () => dir, quit() { quitCount++ },
   })

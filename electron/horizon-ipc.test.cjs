@@ -31,6 +31,7 @@ test('Horizon IPC uses scoped storage, task locking and the native game lifecycl
   const contentGate = new Promise(resolve => { releaseContent = resolve; });
   const app = Object.assign(new EventEmitter(), {
     isPackaged: true, isReady: () => true, requestSingleInstanceLock: () => true,
+    getVersion: () => '1.0.0',
     setName() {}, setAppUserModelId() {}, setAppLogsPath() {},
     whenReady: () => Promise.resolve(), getPath: () => dir, quit() { quitCount++; },
   });
