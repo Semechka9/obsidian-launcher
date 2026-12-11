@@ -57,6 +57,8 @@ function updater(base, options = {}) {
     spawn: options.spawn,
     app: options.app || { quit() {} },
     isBusy: options.isBusy,
+    now: options.now,
+    onEvent: options.onEvent,
   });
 }
 
@@ -123,7 +125,8 @@ test('components are covered by the signature and exposed by component()', async
 test('check reports available, current, and a bad signature without losing the previous version', async t => {
   const base = await fixture(t);
   let body = JSON.stringify(manifest());
-  const update = updater(base, { fetch: async () => new Response(body) });
+  let time = Date.parse('2026-12-11T13:00:00.000Z');
+  const update = updater(base, { fetch: async () => new Response(body), now: () => time });
   let state = await update.check();
   assert.equal(state.status, 'available');
   assert.equal(state.version, '1.0.1');
@@ -136,11 +139,48 @@ test('check reports available, current, and a bad signature without losing the p
   assert.equal((await update.check()).status, 'available');
 
   body = JSON.stringify({ ...manifest(), notes: 'tampered' });
+  time += 60000;
   state = await update.check();
   assert.equal(state.status, 'available');
   assert.match(state.error, /Подпись/);
   assert.equal(state.version, '1.0.1');
+  assert.equal(state.errorOperation, 'check');
+  assert.equal(state.checkedAt, new Date(time).toISOString());
 });
+
+for (const [name, fail] of [
+  ['HTTP 404', async () => new Response('Not found', { status: 404 })],
+  ['network rejection', async () => { throw new Error('Network unavailable'); }],
+]) {
+  test('a failed check records the latest attempt time after ' + name, async t => {
+    const base = await fixture(t);
+    let time = Date.parse('2026-12-11T13:00:00.000Z');
+    let failing = true;
+    const events = [];
+    const update = updater(base, {
+      fetch: () => failing ? fail() : Promise.resolve(new Response(JSON.stringify(manifest({ version: '1.0.0' })))),
+      now: () => time,
+      onEvent: state => events.push(state),
+    });
+    assert.equal(update.state().checkedAt, null);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const state = await update.check();
+      assert.equal(state.status, 'error');
+      assert.equal(state.errorOperation, 'check');
+      assert.match(state.error, /404|Network unavailable/);
+      assert.equal(state.checkedAt, new Date(time).toISOString());
+      assert.equal(update.state().checkedAt, state.checkedAt);
+      assert.equal(events.at(-1).checkedAt, state.checkedAt);
+      time += 60000;
+    }
+    failing = false;
+    const recovered = await update.check();
+    assert.equal(recovered.status, 'current');
+    assert.equal(recovered.error, null);
+    assert.equal(recovered.errorOperation, null);
+    assert.equal(recovered.checkedAt, new Date(time).toISOString());
+  });
+}
 
 test('download verifies size and SHA-256 and removes a broken part file', async t => {
   const base = await fixture(t);
@@ -150,6 +190,7 @@ test('download verifies size and SHA-256 and removes a broken part file', async 
   await update.check();
   const state = await update.download();
   assert.equal(state.status, 'error');
+  assert.equal(state.errorOperation, 'download');
   assert.match(state.error, /повреждён/);
   const dir = path.join(base, 'updates', '1.0.1');
   await assert.rejects(fs.lstat(path.join(dir, 'Obsidian-Launcher-Setup.exe.part')), { code: 'ENOENT' });
@@ -188,6 +229,9 @@ test('install refuses to run while busy and spawns a silent detached NSIS update
   });
   assert.equal((await update.check()).status, 'ready');
   await assert.rejects(update.install(), /Закрой игру/);
+  assert.equal(update.state().errorOperation, 'install');
+  assert.match(update.state().error, /Закрой игру/);
+  assert.equal(update.state().status, 'ready');
   assert.equal(spawned, null);
   assert.equal(quit, 0);
 
@@ -207,6 +251,47 @@ test('install refuses to run while busy and spawns a silent detached NSIS update
   assert.equal(spawned.options.shell, false);
   assert.equal(spawned.options.windowsHide, true);
   assert.equal(quit, 1);
+  assert.equal(ready.state().errorOperation, null);
+});
+
+test('install reports a SHA-256 failure without running a same-size damaged installer', async t => {
+  const base = await fixture(t);
+  const dir = path.join(base, 'updates', '1.0.1');
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, 'Obsidian-Launcher-Setup.exe'), Buffer.alloc(installerBytes.length));
+  let spawned = false;
+  const update = updater(base, { spawn() { spawned = true; } });
+  assert.equal((await update.check()).status, 'ready');
+  await assert.rejects(update.install(), /Установщик повреждён/);
+  assert.equal(spawned, false);
+  assert.equal(update.state().status, 'error');
+  assert.equal(update.state().errorOperation, 'install');
+});
+
+test('install publishes a spawn failure to subscribers and remains ready for retry', async t => {
+  const base = await fixture(t);
+  const dir = path.join(base, 'updates', '1.0.1');
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, 'Obsidian-Launcher-Setup.exe'), installerBytes);
+  const events = [];
+  const update = updater(base, {
+    spawn() {
+      const child = new EventEmitter();
+      setImmediate(() => child.emit('error', new Error('spawn failed')));
+      return child;
+    },
+    onEvent: state => events.push(state),
+  });
+  await update.check();
+  await assert.rejects(update.install(), /spawn failed/);
+  assert.equal(update.state().status, 'ready');
+  assert.equal(update.state().errorOperation, 'install');
+  assert.match(update.state().error, /spawn failed/);
+  assert.deepEqual(events.at(-1), update.state());
+  const ready = await update.download();
+  assert.equal(ready.status, 'ready');
+  assert.equal(ready.error, null);
+  assert.equal(ready.errorOperation, null);
 });
 
 test('an empty manifest URL disables the updater', async t => {

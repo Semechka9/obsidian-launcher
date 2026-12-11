@@ -215,6 +215,7 @@ function createLauncherUpdater(options = {}) {
   let error = disabled
     ? !manifestUrl ? 'Обновления не настроены: укажите VITE_UPDATE_URL.' : 'Нет публичного ключа обновлений.'
     : platform !== 'win32' ? 'Автообновление сейчас только для Windows.' : null;
+  let errorOperation = null;
   let percent = 0;
 
   function snapshot() {
@@ -228,6 +229,7 @@ function createLauncherUpdater(options = {}) {
       sizeBytes: manifest?.installer?.size || 0,
       percent,
       error,
+      errorOperation,
       checkedAt,
       dismissedVersion,
       canInstall: status === 'ready' && packaged && platform === 'win32',
@@ -242,9 +244,10 @@ function createLauncherUpdater(options = {}) {
     try { onEvent(snapshot()); } catch { /* A failing listener must not stop the updater. */ }
   }
 
-  function setStatus(next, message = null) {
+  function setStatus(next, message = null, operation = null) {
     status = next;
     error = message;
+    errorOperation = operation;
     emit(true);
   }
 
@@ -305,6 +308,7 @@ function createLauncherUpdater(options = {}) {
     checkRequest = (async () => {
       status = 'checking';
       error = null;
+      errorOperation = null;
       emit(true);
       try {
         const response = await fetchFollowing(manifestUrl, MAX_MANIFEST);
@@ -312,7 +316,6 @@ function createLauncherUpdater(options = {}) {
         const next = validateManifest(body.toString('utf8'), { publicKey, currentVersion, channel });
         manifest = next;
         if (manifestFile) await writeAtomic(manifestFile, JSON.stringify(next, null, 2) + '\n');
-        checkedAt = new Date(now()).toISOString();
         if (compareVersions(next.version, currentVersion) <= 0) {
           status = 'current';
           error = null;
@@ -327,6 +330,7 @@ function createLauncherUpdater(options = {}) {
         }
       } catch (failure) {
         const message = failure instanceof Error ? failure.message : String(failure);
+        errorOperation = 'check';
         if (manifest && compareVersions(manifest.version, currentVersion) > 0) {
           status = await sizeMatches(installerPath(manifest.version), manifest.installer) ? 'ready' : 'available';
           error = message;
@@ -335,6 +339,7 @@ function createLauncherUpdater(options = {}) {
           error = message;
         }
       } finally {
+        checkedAt = new Date(now()).toISOString();
         emit(true);
       }
       return snapshot();
@@ -343,17 +348,24 @@ function createLauncherUpdater(options = {}) {
   }
 
   async function download() {
-    if (!manifest || compareVersions(manifest.version, currentVersion) <= 0) throw new Error('Нет доступного обновления.');
+    if (!manifest || compareVersions(manifest.version, currentVersion) <= 0) {
+      setStatus(status, 'Нет доступного обновления.', 'download');
+      throw new Error(error);
+    }
     if (status === 'downloading') throw new Error('Обновление уже скачивается.');
-    if (status === 'ready' && await fileMatches(installerPath(manifest.version), manifest.installer)) return snapshot();
+    if (status === 'ready' && await fileMatches(installerPath(manifest.version), manifest.installer)) {
+      setStatus('ready');
+      return snapshot();
+    }
     const target = installerPath(manifest.version);
     const part = target + '.part';
-    await fsp.mkdir(path.dirname(target), { recursive: true });
     status = 'downloading';
     error = null;
+    errorOperation = null;
     percent = 0;
     emit(true);
     try {
+      await fsp.mkdir(path.dirname(target), { recursive: true });
       const response = await fetchFollowing(manifest.installer.url, manifest.installer.size, { accept: 'application/octet-stream', timeout: 30 * 60 * 1000 });
       const declared = Number(response.headers.get('content-length'));
       if (declared && declared !== manifest.installer.size) {
@@ -390,29 +402,42 @@ function createLauncherUpdater(options = {}) {
       percent = 100;
       status = 'ready';
       error = null;
+      errorOperation = null;
     } catch (failure) {
-      await fsp.rm(part, { force: true });
       status = 'error';
       error = failure instanceof Error ? failure.message : String(failure);
+      errorOperation = 'download';
       percent = 0;
+      await fsp.rm(part, { force: true }).catch(() => {});
     }
     emit(true);
     return snapshot();
   }
 
   async function install() {
-    if (!manifest || status !== 'ready') throw new Error('Обновление ещё не скачано.');
-    if (!packaged || platform !== 'win32') throw new Error('Установка обновления доступна только в установленной версии для Windows.');
-    if (isBusy()) throw new Error('Закрой игру и дождись завершения операций.');
+    if (!manifest || status !== 'ready') {
+      setStatus(status, 'Обновление ещё не скачано.', 'install');
+      throw new Error(error);
+    }
+    if (!packaged || platform !== 'win32') {
+      setStatus(status, 'Установка обновления доступна только в установленной версии для Windows.', 'install');
+      throw new Error(error);
+    }
+    if (isBusy()) {
+      setStatus(status, 'Закрой игру и дождись завершения операций.', 'install');
+      throw new Error(error);
+    }
     const target = installerPath(manifest.version);
     if (!await fileMatches(target, manifest.installer)) {
       status = 'error';
       error = 'Установщик повреждён. Скачайте обновление заново.';
+      errorOperation = 'install';
       emit(true);
       throw new Error(error);
     }
     status = 'installing';
     error = null;
+    errorOperation = null;
     emit(true);
     await new Promise((resolve, reject) => {
       const child = spawn(target, ['/S', '--updated'], { detached: true, stdio: 'ignore', windowsHide: true, shell: false });
@@ -421,6 +446,7 @@ function createLauncherUpdater(options = {}) {
     }).catch(failure => {
       status = 'ready';
       error = 'Не удалось запустить установщик: ' + (failure instanceof Error ? failure.message : String(failure));
+      errorOperation = 'install';
       emit(true);
       throw new Error(error);
     });

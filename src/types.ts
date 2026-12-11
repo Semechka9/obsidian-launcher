@@ -75,6 +75,7 @@ export interface LauncherUpdateState {
   sizeBytes: number
   percent: number
   error: string | null
+  errorOperation: 'check' | 'download' | 'install' | null
   checkedAt: string | null
   dismissedVersion: string | null
   canInstall: boolean

@@ -5,6 +5,11 @@ import type { HorizonStatus, LauncherUpdateState } from '../types'
 import './updates.css'
 
 type Pending = 'check' | 'download' | 'install' | 'dismiss' | null
+type UpdateFailure = { message: string; operation: LauncherUpdateState['errorOperation'] }
+
+function errorTitle(operation: LauncherUpdateState['errorOperation']) {
+  return operation === 'check' ? 'Не удалось проверить обновления' : 'Не удалось обновить лаунчер'
+}
 
 function formatDate(value: string | null) {
   if (!value) return 'ещё не проверялось'
@@ -19,15 +24,16 @@ function formatSize(bytes: number) {
 export function useLauncherUpdate() {
   const [state, setState] = useState<LauncherUpdateState | null>(null)
   const [pending, setPending] = useState<Pending>(null)
-  const [failure, setFailure] = useState<string | null>(null)
+  const [failure, setFailure] = useState<UpdateFailure | null>(null)
 
   useEffect(() => {
     let live = true
-    void api.launcherUpdate().then(next => { if (live) setState(next) }).catch(error => { if (live) setFailure(errorMessage(error)) })
+    void api.launcherUpdate().then(next => { if (live) setState(next) })
+      .catch(error => { if (live) setFailure({ message: errorMessage(error), operation: 'check' }) })
     const dispose = api.onLauncherUpdate(next => {
       if (!live) return
       setState(next)
-      if (next.status !== 'error') setFailure(null)
+      setFailure(null)
     })
     return () => { live = false; dispose() }
   }, [])
@@ -36,12 +42,14 @@ export function useLauncherUpdate() {
     setPending(kind)
     setFailure(null)
     try { setState(await action()) }
-    catch (error) { setFailure(errorMessage(error)) }
+    catch (error) { setFailure({ message: errorMessage(error), operation: kind === 'dismiss' ? null : kind }) }
     finally { setPending(null) }
   }, [])
 
   return {
-    state, pending, failure,
+    state, pending,
+    failure: failure?.message ?? (state?.errorOperation ? state.error : null),
+    errorOperation: failure ? failure.operation : state?.errorOperation || null,
     check: () => run('check', () => api.checkLauncherUpdate()),
     download: () => run('download', () => api.downloadLauncherUpdate()),
     install: () => run('install', () => api.installLauncherUpdate()),
@@ -53,37 +61,39 @@ export function UpdateBanner({ onOpenSettings }: { onOpenSettings: () => void })
   const update = useLauncherUpdate()
   const state = update.state
   if (!state) return null
-  if (!['available', 'downloading', 'ready', 'error'].includes(state.status)) return null
-  if (state.status === 'available' && state.dismissedVersion === state.version) return null
-  const visibleError = update.failure || (state.status === 'error' ? state.error : null)
-  return <section className={'update-banner update-banner-' + state.status} aria-label="Обновление лаунчера">
+  const updateFailed = update.failure !== null && (update.errorOperation === 'download' || update.errorOperation === 'install')
+  const status = updateFailed ? 'error' : state.status
+  if (!['available', 'downloading', 'ready', 'error'].includes(status)) return null
+  if (status === 'error' && !updateFailed) return null
+  if (status === 'available' && state.dismissedVersion === state.version) return null
+  return <section className={'update-banner update-banner-' + status} aria-label="Обновление лаунчера">
     <span className="update-banner-icon" aria-hidden="true">
-      {state.status === 'error' ? <AlertCircle size={18} /> : state.status === 'ready' ? <Rocket size={18} /> : <Download size={18} />}
+      {status === 'error' ? <AlertCircle size={18} /> : status === 'ready' ? <Rocket size={18} /> : <Download size={18} />}
     </span>
     <div className="update-banner-copy">
-      {state.status === 'available' && <><strong>Доступно обновление {state.version}</strong>
+      {status === 'available' && <><strong>Доступно обновление {state.version}</strong>
         <span>Лаунчер {state.currentVersion} → {state.version}{state.sizeBytes ? ' · ' + formatSize(state.sizeBytes) : ''}</span></>}
-      {state.status === 'downloading' && <><strong>Скачиваем обновление {state.version}</strong>
+      {status === 'downloading' && <><strong>Скачиваем обновление {state.version}</strong>
         <span className="update-banner-progress"><i style={{ width: Math.max(0, Math.min(100, state.percent)) + '%' }} /></span>
         <small>{state.percent}%</small></>}
-      {state.status === 'ready' && <><strong>Обновление {state.version} скачано</strong>
+      {status === 'ready' && <><strong>Обновление {state.version} скачано</strong>
         <span>Перезапустите лаунчер, чтобы установить его.</span></>}
-      {state.status === 'error' && <><strong>Не удалось обновить лаунчер</strong>
-        <span>{visibleError || 'Повторите проверку обновлений в настройках.'}</span></>}
+      {status === 'error' && <><strong>{errorTitle(update.errorOperation)}</strong>
+        <span>{update.failure}</span></>}
     </div>
     <div className="update-banner-actions">
-      {state.status === 'available' && <>
+      {status === 'available' && <>
         <button type="button" className="button primary" disabled={update.pending !== null} onClick={() => void update.download()}>
           <Download size={15} />{update.pending === 'download' ? 'Скачиваем…' : 'Скачать'}
         </button>
         <button type="button" className="button quiet" disabled={update.pending !== null || !state.version} onClick={() => state.version && void update.dismiss(state.version)}>Позже</button>
       </>}
-      {state.status === 'downloading' && <span className="update-banner-percent">{state.percent}%</span>}
-      {state.status === 'ready' && <button type="button" className="button primary" disabled={update.pending !== null || !state.canInstall}
+      {status === 'downloading' && <span className="update-banner-percent">{state.percent}%</span>}
+      {status === 'ready' && <button type="button" className="button primary" disabled={update.pending !== null || !state.canInstall}
         onClick={() => void update.install()}><Rocket size={15} />{update.pending === 'install' ? 'Запускаем…' : 'Перезапустить и установить'}</button>}
-      {state.status === 'error' && <button type="button" className="button quiet" disabled={update.pending !== null}
+      {status === 'error' && <button type="button" className="button quiet" disabled={update.pending !== null}
         onClick={() => void update.check()}><RefreshCw size={15} />Повторить</button>}
-      {state.status !== 'downloading' && <button type="button" className="button quiet" onClick={onOpenSettings}>Настройки</button>}
+      {status !== 'downloading' && <button type="button" className="button quiet" onClick={onOpenSettings}>Настройки</button>}
     </div>
   </section>
 }
@@ -92,26 +102,32 @@ export function LauncherUpdateCard() {
   const update = useLauncherUpdate()
   const state = update.state
   const [horizon, setHorizon] = useState<HorizonStatus | null>(null)
+  const [horizonError, setHorizonError] = useState<string | null>(null)
+  const [horizonRetry, setHorizonRetry] = useState(0)
 
   useEffect(() => {
     if (!isDesktop) return
     let live = true
-    void api.horizonStatus().then(next => { if (live) setHorizon(next) }).catch(() => {})
+    setHorizon(null)
+    setHorizonError(null)
+    void api.horizonStatus().then(next => { if (live) setHorizon(next) })
+      .catch(error => { if (live) setHorizonError(errorMessage(error)) })
     return () => { live = false }
-  }, [state?.version, state?.checkedAt])
+  }, [state?.version, state?.checkedAt, horizonRetry])
 
-  const failure = update.failure
-  const error = failure || (state?.status === 'error' ? state.error : null)
+  const error = update.failure
+  const horizonFailed = horizonError !== null
   const canDownload = Boolean(state?.version) && (state?.status === 'available' || state?.status === 'error')
-  const horizonText = horizon
+  const horizonText = horizonFailed ? 'не удалось получить' : horizon
     ? horizon.installed
       ? (horizon.installedVersion || 'неизвестно') + ' → ' + horizon.version + (horizon.updateAvailable ? ' · доступно обновление' : ' · актуально')
       : 'не установлен → ' + horizon.version
-    : 'проверяем…'
+    : isDesktop ? 'проверяем…' : 'доступно в настольном приложении'
 
   return <section className="settings-card panel update-card" aria-label="Обновления">
     <h2><span className="settings-title-icon"><Download size={18} /></span>Обновления</h2>
-    {error && <div className="update-card-error" role="alert"><AlertCircle size={15} />{error}</div>}
+    {error !== null && <div className="update-card-error" role="alert"><AlertCircle size={15} />
+      <span><strong>{errorTitle(update.errorOperation)}</strong>: {error}</span></div>}
     {state?.status === 'disabled' && <p className="settings-hint">{state.manifestUrl
       ? state.error || 'Обновления не настроены.'
       : 'Обновления не настроены. Укажите VITE_UPDATE_URL при сборке.'}</p>}
@@ -120,7 +136,9 @@ export function LauncherUpdateCard() {
       <div><span>Лаунчер</span><strong>{state?.currentVersion || '—'}</strong></div>
       <div><span>Канал</span><strong>{state?.channel || 'stable'}</strong></div>
       <div><span>Последняя проверка</span><strong>{formatDate(state?.checkedAt || null)}</strong></div>
-      <div><span>Движок Horizon</span><strong>{horizonText}</strong></div>
+      <div><span>Движок Horizon</span><strong role={horizonFailed ? 'alert' : undefined} title={horizonError || undefined}>{horizonText}</strong>
+        {horizonFailed && <button type="button" className="button quiet" onClick={() => setHorizonRetry(value => value + 1)}>
+          <RefreshCw size={15} />Повторить</button>}</div>
       <div><span>Реестр контента</span><strong>обновляется автоматически раз в 24 часа</strong></div>
     </div>
     {state?.version && state.status !== 'current' && state.status !== 'disabled' && <div className="update-card-version">

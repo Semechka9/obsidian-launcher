@@ -14,7 +14,7 @@ export const initialState: Bootstrap = {
 }
 const unavailableUpdate: LauncherUpdateState = {
   status: 'disabled', currentVersion: '1.0.0', version: null, channel: 'stable', notes: '', publishedAt: null,
-  sizeBytes: 0, percent: 0, error: 'Обновления доступны в настольном приложении.', checkedAt: null,
+  sizeBytes: 0, percent: 0, error: 'Обновления доступны в настольном приложении.', errorOperation: null, checkedAt: null,
   dismissedVersion: null, canInstall: false, manifestUrl: ''
 }
 
